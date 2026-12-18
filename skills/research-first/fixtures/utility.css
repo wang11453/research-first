@@ -1,0 +1,4 @@
+:root { --brand: #0f7a33; --ink: #1d1830; }
+body { margin: 0; font-family: system-ui, sans-serif; font-size: 16px; line-height: 1.6; color: var(--ink); }
+.card { border-radius: 12px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none; transition: none; } }

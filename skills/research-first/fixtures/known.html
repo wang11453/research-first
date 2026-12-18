@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>known</title>
+<style>
+:root { --ink: #111111; --paper: #ffffff; }
+body { margin: 0; font-size: 16px; line-height: 1.5; color: var(--ink); background: var(--paper); }
+.card { padding: 12px; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,.15); background: linear-gradient(135deg, #667eea, #764ba2); }
+.card:hover { transform: translateY(-4px); }
+.tag { font-size: 12px; }
+.badge { font-weight: 700; border-radius: 999px; transition: all .2s ease; }
+.spin { animation: blink 1s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.blob { filter: blur(80px); }
+.missing { color: var(--nope); }
+.hero { padding: 18px; }
+@keyframes long { from { opacity: 0; } }
+.slow { animation: long 600ms ease-out; }
+</style>
+</head>
+<body>
+<div class="kicker">EXPLORE THE SITE</div>
+<h1 id="a">一站式平台</h1>
+<p>01 / 06 开始 →</p>
+<p>【限时】「精选」活动</p>
+<p><strong>性能：</strong>性能大幅提升</p>
+<p class="tag">LABEL HERE</p>
+<a href="/tool">工具箱</a>
+<a href="/tool" id="a">在线工具</a>
+<a href="#">回到顶部</a>
+<img src="/a.png" alt="">
+<svg><path d="M0 0"/></svg>
+<p>不是更好，而是更快 · 功能 —— 强大</p>
+</body>
+</html>
