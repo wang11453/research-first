@@ -26,6 +26,15 @@ Research first, never from memory. An [Agent Skills](https://agentskills.io)-com
 - 没有样张不铺开
 - 没在真环境跑过的新交互不上线
 
+## 用户不在线的时候
+
+一句话直接要一个页面，提问和调研都做不了。SKILL.md 里另有一节“一键生成时”走这种情况，用一套默认立场和一份交付前自查，替没人做的调研和验收兜底。口味未知时用默认立场，用户给过参照或者满意的作品，以那个为准。
+
+- 一屏只有一个主体，主体要有体量，并且和其余部分拉开层级
+- 颜色从题目里的东西上定，强调色只有一个
+- 题目没给的事实不编，也不放评价和用户数
+- 按压，键盘焦点和减少动效三样齐全，文案里没有语料符号
+
 ## 安装
 
 脚本需要 Python 3.6 及以上（只用标准库）和 Node（查脚本语法，跑 DOM 桩）。
@@ -57,7 +66,7 @@ python3 -I .agents/skills/research-first/scripts/measure_page.py 渲染后的页
 python3 -I .agents/skills/research-first/scripts/check_page.py 渲染后的页面.html
 ```
 
-量尺输出页面的刻度和 AI 味指标。样式一侧有字号，字重，间距，色值，圆角，阴影和动效的种数与条数。文案一侧有眉题，序号，营销套话，语料符号和可见文字里的表情。工具类写法的页面另有渐变，毛玻璃和紫系调色板的读数。传 `.md` 或 `.txt` 可以量 README 和文档这样的纯文案。门禁查标签闭合和样式表语法，没定义的变量，减少动效里的布局声明，还有 JSON-LD 和内联脚本语法。两个脚本都有 `--help`。
+量尺输出页面的刻度和 AI 味指标。样式一侧有字号，字重，间距，色值，圆角，阴影和动效的种数与条数。文案一侧有眉题，序号，营销套话，语料符号和可见文字里的表情。工具类写法的页面另有渐变，毛玻璃和紫系调色板的读数。传 `.md` 或 `.txt` 可以量 README 和文档这样的纯文案。门禁查标签闭合和样式表语法，没定义的变量，减少动效里的布局声明，还有 JSON-LD 和内联脚本语法。两个脚本都有 `--help`。带交互的页面再用 DOM 桩把脚本加载起来，`clickall.js` 会把每个按钮点一遍，报出抛错的。
 
 ## 目录
 
@@ -69,7 +78,7 @@ research-first/
     └── research-first/
         ├── SKILL.md
         ├── references/   调研怎么做，各类页面的重灾区，文案，设计，来源，检查，项目约定模板
-        ├── scripts/      量尺，门禁，DOM 树，DOM 桩
+        ├── scripts/      量尺，门禁，DOM 树，DOM 桩，点一遍按钮
         └── fixtures/     三个已知答案的夹具
 ```
 
@@ -92,4 +101,4 @@ python3 -I scripts/measure_page.py fixtures/known.html fixtures/utility.html
 
 ## 许可
 
-[MIT](LICENSE)。
+[MIT](LICENSE)

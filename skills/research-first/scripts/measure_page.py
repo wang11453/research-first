@@ -33,6 +33,7 @@ ANTITHESIS = re.compile(r'不是.{1,14}(?:而是|，是|，只是|，而在)|并
 SOLID_BRACKETS = '【】『』〔〕〖〗'
 COMMA_CHAIN = re.compile(r'(比如|例如|像是)?((?:[^\d，。；：,「」“”()（）\s][^，。；：,「」“”()（）\s]{0,9}，){3,}[^\d，。；：,「」“”()（）\s][^，。；：,「」“”()（）\s]{0,9})')
 CONNECTIVE = re.compile(r'和|以及|或者|与|及|还有|还是')
+SERIF = re.compile(r'(?<![A-Za-z-])serif|宋|Song|Georgia|Palatino|Times|Baskerville|Garamond|Noto Serif|Source Han Serif')
 MATH_LETTERS = re.compile('[\U0001D400-\U0001D7FF]')
 BOLD_LABEL = re.compile(r'<(?:strong|b)>([^<]{1,30})[：:]\s*</(?:strong|b)>|<(?:strong|b)>([^<：:]{1,30})</(?:strong|b)>\s*[：:]')
 TEXT_TYPES = ('.md', '.markdown', '.txt')
@@ -51,11 +52,11 @@ UTIL_SIZE = re.compile(r'^text-(?:xs|sm|base|lg|\dxl)$')
 UTIL_WEIGHT = re.compile(r'^font-(?:thin|extralight|light|normal|medium|semibold|bold|extrabold|black)$')
 THRESHOLDS = [
     ('字号种数', lambda m: m['font_size_kinds'], 8),
-    ('小于 16px 的字号处数', lambda m: m['font_size_below_16'], 0),
+    ('小于 13px 的字号处数', lambda m: m['font_size_below_13'], 0),
     ('字重种数', lambda m: m['font_weight_kinds'], 3),
     ('行高种数', lambda m: m['line_height_kinds'], 4),
     ('间距取值种数', lambda m: m['spacing_kinds'], 12),
-    ('硬编码色值种数', lambda m: m['hex_kinds'], 12),
+    ('散落的硬编码色值种数', lambda m: m['hex_scattered'], 12),
     ('圆角种数', lambda m: m['radius_kinds'], 4),
     ('阴影条数', lambda m: m['shadows'], 2),
     ('用默认缓动的过渡', lambda m: m['transitions_default_ease'], 0),
@@ -77,6 +78,7 @@ THRESHOLDS = [
     ('工具类循环动画', lambda m: m['util_loop'], 0),
     ('工具类悬停上浮', lambda m: m['util_hover_lift'], 0),
     ('自定义词', lambda m: sum(m['own_words'].values()), 0),
+    ('奶油底加衬线加土色', lambda m: m['named_look'], 0),
 ]
 
 
@@ -404,8 +406,12 @@ def measure(path, extra_css=(), root=None, words=()):
     defined = set()
     used = Counter()
     reduced_motion = False
+    scattered = set()
     for stack, selector, decls, _ in parsed:
         body_text = ';'.join(k + ': ' + v for k, v in decls)
+        for k, v in decls:
+            if not k.startswith('--'):
+                scattered.update(x.lower() for x in re.findall(r'#[0-9a-fA-F]{3,8}\b', v))
         sel = selector.lower()
         context = ' '.join(s for s, _ in stack).lower()
         if 'prefers-reduced-motion' in context:
@@ -468,6 +474,7 @@ def measure(path, extra_css=(), root=None, words=()):
         'font_size_kinds': len(font_sizes),
         'font_size_min': min(sizes_px) if sizes_px else None,
         'font_size_below_16': sum(1 for x in sizes_px if x < 16),
+        'font_size_below_13': sum(1 for x in sizes_px if x < 13),
         'font_size_below_12': sum(1 for x in sizes_px if x < 12),
         'font_size_top': font_sizes.most_common(8),
         'font_weight_kinds': len(weights),
@@ -479,6 +486,7 @@ def measure(path, extra_css=(), root=None, words=()):
         'spacing_off_grid': round(100.0 * sum(1 for x in nonzero if x % 4 != 0) / len(nonzero)) if nonzero else 0,
         'hex_uses': len(re.findall(r'#[0-9a-fA-F]{3,8}\b', allcss)),
         'hex_kinds': len(set(x.lower() for x in re.findall(r'#[0-9a-fA-F]{3,8}\b', allcss))),
+        'hex_scattered': len(scattered),
         'rgb_uses': len(re.findall(r'rgba?\(', allcss)),
         'variables_defined': len(defined),
         'variables_undefined': sorted(set(used) - defined)[:12],
@@ -518,6 +526,7 @@ def measure(path, extra_css=(), root=None, words=()):
         'comma_chains': sum(1 for x in lines for m in COMMA_CHAIN.finditer(x) if not m.group(1) and not CONNECTIVE.search(m.group(2))),
         'digit_commas': len(re.findall(r'\d，\d', joined)),
         'short_lines_ending_with_period': sum(1 for x in lines if len(x) <= 40 and x.endswith('。')),
+        'named_look': named_look(parsed, css),
         'css_files': [os.path.basename(f) for f in files],
         'css_missing': missing,
         'hints': [],
@@ -528,6 +537,60 @@ def measure(path, extra_css=(), root=None, words=()):
     m.update(word_stats(html, words))
     m['hints'] = shell_hints(html, chars)
     return m
+
+
+def rgb_of(value):
+    m = re.fullmatch(r'\s*(#[0-9a-fA-F]{3,8})\s*', value or '')
+    if not m:
+        return None
+    h = m.group(1)[1:]
+    if len(h) == 3:
+        h = ''.join(c * 2 for c in h)
+    if len(h) < 6:
+        return None
+    return [int(h[i:i + 2], 16) for i in (0, 2, 4)]
+
+
+def earthy(value):
+    rgb = rgb_of(value)
+    if not rgb:
+        return False
+    r, g, b = [x / 255.0 for x in rgb]
+    top, low = max(r, g, b), min(r, g, b)
+    if top == low:
+        return False
+    d = top - low
+    if top == r:
+        hue = 60 * ((g - b) / d) % 360
+    elif top == g:
+        hue = 60 * ((b - r) / d + 2)
+    else:
+        hue = 60 * ((r - g) / d + 4)
+    return 8 <= hue <= 45 and d / top >= 0.25 and top >= 0.35
+
+
+def named_look(parsed, css):
+    paper = None
+    accents = []
+    for stack, selector, decls, _ in parsed:
+        sel = selector.lower().strip()
+        for k, v in decls:
+            if sel in ('body', 'html') and k in ('background', 'background-color'):
+                paper = v
+            if k.startswith('--') and 'accent' in k:
+                accents.append(v)
+    if paper is None:
+        return 0
+    custom = dict((k, v) for _, _, decls, _ in parsed for k, v in decls if k.startswith('--'))
+    for _ in range(3):
+        m = re.fullmatch(r'var\(\s*(--[\w-]+)\s*\)', paper.strip())
+        if not m or m.group(1) not in custom:
+            break
+        paper = custom[m.group(1)]
+    found = re.search(r'#[0-9a-fA-F]{3,8}\b', paper)
+    rgb = rgb_of(found.group(0)) if found else None
+    warm = bool(rgb) and rgb[0] >= rgb[2] + 4 and rgb[0] >= rgb[1] >= rgb[2] and min(rgb) >= 216
+    return 1 if warm and SERIF.search(css) and any(earthy(x) for x in accents) else 0
 
 
 def contrast(fg, bg):
@@ -556,9 +619,9 @@ def show(name, m):
     print('   符号   间隔号 %d | 破折号 %d | 方头括号「」 %d | 实心方头括号【】 %d | 数学体字母 %d | 顿号 %d | 短文案句尾句号 %d' % (m['middots'], m['em_dashes'], m['corner_brackets'], m['solid_brackets'], m['math_letters'], m['enumeration_commas'], m['short_lines_ending_with_period']))
     print('   句式   营销套话 %d | 否定排比 %d | 逗号串 %d | 数字间逗号 %d | 加粗小标题加冒号 %d' % (m['slogan_lines'], m['antithesis_lines'], m['comma_chains'], m['digit_commas'], m['bold_label_leads']))
     print('   词表   英文套话 %d 处（%s）| 中文套话 %d 处（%s）| 自定义词 %d 处（%s）' % (m['buzz_en'], top(m['buzz_en_top']), m['buzz_zh'], top(m['buzz_zh_top']), sum(m['own_words'].values()), top(sorted(m['own_words'].items()))))
-    print('   字体   字号 %d 处 %d 种，最小 %s，小于 16px %d 处，小于 12px %d 处 | 字重 %d 种 %s | 行高 %d 种' % (m['font_size_decls'], m['font_size_kinds'], m['font_size_min'], m['font_size_below_16'], m['font_size_below_12'], m['font_weight_kinds'], m['font_weights'], m['line_height_kinds']))
+    print('   字体   字号 %d 处 %d 种，最小 %s，小于 16px %d 处，其中小于 13px %d 处 | 字重 %d 种 %s | 行高 %d 种' % (m['font_size_decls'], m['font_size_kinds'], m['font_size_min'], m['font_size_below_16'], m['font_size_below_13'], m['font_weight_kinds'], m['font_weights'], m['line_height_kinds']))
     print('   刻度   间距 %d 处 %d 种，不在 4 的倍数上 %d%% | 圆角 %d 种 | z-index %d 级' % (m['spacing_decls'], m['spacing_kinds'], m['spacing_off_grid'], m['radius_kinds'], m['z_index_kinds']))
-    print('   颜色   硬编码色值 %d 处 %d 种 | rgb %d 处 | 自定义属性 %d 个 | 用了没定义 %s' % (m['hex_uses'], m['hex_kinds'], m['rgb_uses'], m['variables_defined'], m['variables_undefined'] or '无'))
+    print('   颜色   硬编码色值 %d 处 %d 种，散落在规则里的 %d 种 | rgb %d 处 | 自定义属性 %d 个 | 用了没定义 %s | 奶油底加衬线加土色 %d' % (m['hex_uses'], m['hex_kinds'], m['hex_scattered'], m['rgb_uses'], m['variables_defined'], m['variables_undefined'] or '无', m['named_look']))
     print('   层次   阴影 %d | 渐变 %d | 大面积模糊 %d | 等宽卡片阵列 %d' % (m['shadows'], m['gradients'], m['blur_blobs'], m['equal_card_grids']))
     print('   动效   过渡与动画 %d 条，默认缓动 %d，超过 300ms %d，循环 %d | 减少动效降级 %s' % (m['transitions'], m['transitions_default_ease'], m['motion_over_300ms'], m['infinite'], '有' if m['reduced_motion'] else '无'))
     print('   状态   悬停规则 %d，上浮 %d | 按压 %d | 焦点 %d（其中 focus-visible %d）' % (m['hover_rules'], m['hover_lift'], m['active_rules'], m['focus_rules'] + m['focus_visible_rules'], m['focus_visible_rules']))

@@ -85,10 +85,13 @@ def css_scan(css, base):
                 i = j + 2
         elif c in '"\'':
             start = line
+            warned = False
             i += 1
             while i < n and css[i] != c:
                 if css[i] == '\n':
-                    events.append('第 %d 行 字符串里换了行' % line)
+                    if not warned:
+                        events.append('第 %d 行开始的字符串里换了行（样式表里的字符串不能换行）' % start)
+                        warned = True
                     line += 1
                 if css[i] == '\\':
                     i += 1

@@ -51,13 +51,14 @@ class Element {
   addEventListener(t, fn) { (this._l[t] = this._l[t] || []).push(fn); }
   removeEventListener(t, fn) { this._l[t] = (this._l[t] || []).filter((f) => f !== fn); }
   focus() { document.activeElement = this; }
+  select() {}
   blur() { if (document.activeElement === this) document.activeElement = null; }
   click() { this.fire('click', { target: this, currentTarget: this }); }
   dispatchEvent(ev) { if (!ev || !ev.type) return true; if (!ev.target) ev.target = this; ev.currentTarget = this; (this._l[ev.type] || []).slice().forEach((fn) => fn.call(this, ev)); return !(ev.cancelable && ev.defaultPrevented); }
   fire(t, extra) { const ev = Object.assign({ type: t, target: this, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, stopPropagation() {} }, extra || {}); (this._l[t] || []).slice().forEach((fn) => fn.call(this, ev)); if (t === 'click' && this.tagName === 'summary' && !ev.defaultPrevented && this.parentNode && this.parentNode.tagName === 'details') this.parentNode.open = !this.parentNode.open; }
   scrollIntoView() {}
   appendChild(n) { this.append(n); return n; }
-  append(...nodes) { nodes.forEach((n) => { if (n instanceof Element) { n.remove(); n.parentNode = this; } this.children.push(n); }); }
+  append(...nodes) { nodes.forEach((n) => { if (n instanceof Element) { if (n.tagName === '#fragment') { this.append(...n.children.slice()); n.children = []; return; } n.remove(); n.parentNode = this; } this.children.push(n); }); }
   prepend(...nodes) { nodes.forEach((n) => { if (n instanceof Element) { n.remove(); n.parentNode = this; } }); this.children = nodes.concat(this.children); }
   replaceChildren(...nodes) { this.children = []; this.raw = ''; this.append(...nodes); }
   insertBefore(n, ref) { if (n instanceof Element) { n.remove(); n.parentNode = this; } const i = this.children.indexOf(ref); if (i < 0) this.children.push(n); else this.children.splice(i, 0, n); return n; }
@@ -124,7 +125,7 @@ Object.defineProperty(Element.prototype, 'childNodes', { get() { return this.chi
 Object.defineProperty(Element.prototype, 'firstChild', { get() { return this.childNodes[0] || null; } });
 global.NodeFilter = { SHOW_TEXT: 4 };
 const listeners = {};
-const document = { documentElement: { classList: body.classList }, querySelector: (s) => body.querySelector(s), querySelectorAll: (s) => body.querySelectorAll(s), getElementById: (id) => all.find((e) => e.id === id) || null, addEventListener: (t, fn) => { (listeners[t] = listeners[t] || []).push(fn); }, createElement: (tag) => new Element(tag, {}, null), createElementNS: (ns, tag) => new Element(tag, {}, null), createTextNode: (t) => String(t),
+const document = { documentElement: { classList: body.classList }, querySelector: (s) => body.querySelector(s), querySelectorAll: (s) => body.querySelectorAll(s), getElementById: (id) => all.find((e) => e.id === id) || null, addEventListener: (t, fn) => { (listeners[t] = listeners[t] || []).push(fn); }, createElement: (tag) => new Element(tag, {}, null), createElementNS: (ns, tag) => new Element(tag, {}, null), createTextNode: (t) => String(t), createDocumentFragment: () => new Element('#fragment', {}, null),
   createTreeWalker: (root) => { const nodes = []; (function walk(e) { e.children.forEach((c, i) => { if (typeof c === 'string') { if (c.trim()) nodes.push(textNode(e, i)); } else if (c.tagName !== 'script' && c.tagName !== 'style') walk(c); }); })(root); let at = -1; return { nextNode() { at += 1; return at < nodes.length ? nodes[at] : null; } }; },
   head: null, body };
 const calls = [];
@@ -133,6 +134,8 @@ const window = { matchMedia: (q) => ({ matches: !!(stub.media && stub.media[q]) 
 const store = Object.assign({}, stub.storage || {});
 const localStorage = { getItem: (k) => (Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
 global.localStorage = localStorage; window.localStorage = localStorage;
+['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'].forEach((name) => { window[name] = global[name]; });
+window.document = document; window.navigator = global.navigator; window.scrollTo = () => {}; window.scrollY = 0; window.devicePixelRatio = 1;
 if (stub.en) { window.__EN = true; window.L = window.L || ((zh, en) => en); }
 Object.keys(stub.globals || {}).forEach((k) => { global[k] = stub.globals[k]; window[k] = stub.globals[k]; });
 global.navigator = { language: stub.lang || 'zh-CN', userAgent: stub.ua || '' };
@@ -171,4 +174,4 @@ if (stub.io) {
 ['L'].forEach((name) => Object.defineProperty(global, name, { configurable: true, get: () => window[name], set: (v) => { window[name] = v; } }));
 new Function(script)();
 const click = (el) => { if (!el) throw new Error('click target missing'); el.fire('click'); };
-module.exports = { document, click, calls, all, Element, store, window, images: global.__imgSrc || [], load: (i, w, h) => { const img = (global.__imgMade || [])[i]; if (!img) return; img.naturalWidth = w; img.naturalHeight = h; (img._l.load || []).slice().forEach((fn) => fn({ type: 'load', target: img })); }, fireWindow: (t) => (winListeners[t] || []).slice().forEach((fn) => fn({ type: t })), winListeners, observers, clips, spoken, fireDocument: (t, extra) => (listeners[t] || []).slice().forEach((fn) => fn(Object.assign({ type: t, target: document }, extra || {}))) };
+module.exports = { document, click, calls, all, Element, store, window, images: global.__imgSrc || [], load: (i, w, h) => { const img = (global.__imgMade || [])[i]; if (!img) return; img.naturalWidth = w; img.naturalHeight = h; (img._l.load || []).slice().forEach((fn) => fn({ type: 'load', target: img })); }, fireWindow: (t) => (winListeners[t] || []).slice().forEach((fn) => fn({ type: t })), winListeners, observers, clips, spoken, fireDocument: (t, extra) => (listeners[t] || []).slice().forEach((fn) => fn(Object.assign({ type: t, target: document, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, stopPropagation() {} }, extra || {}))) };

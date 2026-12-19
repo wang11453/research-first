@@ -17,6 +17,7 @@
 | `scripts/check_page.py` | 查结构问题 | `python3 -I scripts/check_page.py [--css 文件]... [--root 目录] 页面.html …` |
 | `scripts/measure_page.py` | 量刻度与 AI 味指标，多页对比，算对比度 | `python3 -I scripts/measure_page.py [--json] [--css 文件]... [--root 目录] [--words 词表] 页面.html …`，`python3 -I scripts/measure_page.py contrast '#前景' '#底色' …` |
 | `scripts/domtree.py` | 把页面解析成树，给 DOM 桩当输入 | `python3 -I scripts/domtree.py 页面.html 树.json` |
+| `scripts/clickall.js` | 没有专门用例时的兜底，把页面上每个按钮点一遍，报出抛错的 | `TREE=树.json SCRIPT=脚本.js STUB=桩.json S=脚本目录 node scripts/clickall.js` |
 | `scripts/domrun.js` | 最小的 DOM 桩，在 Node 里把页面脚本跑起来 | `TREE=树.json SCRIPT=脚本.js STUB=桩.json node 用例.js` |
 
 全部只依赖 Python 标准库和 Node，`--help` 里有完整的参数和退出码。退出码的意思：量尺是 0 正常，2 参数错误，1 有页面读不到；门禁是 0 没有问题，1 有问题，2 参数错误，3 有页面读不到。
@@ -64,6 +65,9 @@
 读数时心里有数：
 
 - 底线是提示。用户自己选的悬停上浮照做，用户的选择优先于统计
+- 字号只把 13px 以下的算进底线。正文 16px 起，辅助文字比正文小一档是正常的
+- 色值只把散落在规则里的算进底线。写进令牌的不算，17 个令牌换来规则里零个硬编码色值是好事
+- “奶油底加衬线加土色”认的是三种东西同时出现：带色温的浅底，衬线字族，土色系的强调色。凑齐了就是最被认出来的那张生成脸，换掉一样就归零
 - 词表是提示里的提示。单独一个词说明不了问题，一段里同时出现几种痕迹再动手。引号里引用的词，正在讨论这个词的句子，都不算。中文词表里有一部分是通用词（打造，引领一类），要人工看
 - 表情只看可见文字。界面里当图标用的要换掉，正文里作者自己用的保留。装饰符号一行里的数已经把表情算进去了
 - “一址多名”会把“打开某页”这类按钮和导航里的名字算成两个叫法，要人工看
@@ -131,6 +135,8 @@ process.exit(bad ? 1 : 0);
 - 点之前记下不该变的文字，点之后再逐项比
 - 委托式的监听（监听挂在父元素上）用 `父元素.fire('click', { target: 子元素 })` 直接触发，桩里的事件不冒泡
 - 表单提交用 `表单.dispatchEvent(new Event('submit', { cancelable: true }))`
+- 挂在 document 上的监听（快捷键，可见性变化）用 `fireDocument('keydown', { code: 'Space' })` 触发，`fireDocument` 要从桩里取，事件对象带 `preventDefault`
+- 计时一类的逻辑把时钟拨快了测：在加载桩之前换掉 `Date.now` 和 `setInterval`，推进时钟后手动调用登记下来的回调
 - 等待页面的异步过程用轮询加超时，不写死延时
 - 用例写完，先拿一个已知的故障验一遍：在坏页面上它要报 FAIL，在好页面上全 PASS，然后才拿来验新页面
 
