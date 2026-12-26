@@ -101,4 +101,10 @@ python3 -I scripts/measure_page.py fixtures/known.html fixtures/utility.html
 
 ## 许可
 
-[MIT](LICENSE)
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)
+
+MITNC-1.1，和 MIT 一样自由：谁都能用，能改，能商用
+
+只有一种人除外：拿公开作品训练大模型，又对外封锁研究能力，或把前沿能力只留给少数人的实验室，以及它的爬虫和服务
+
+这是 source-available 许可，不是 OSI 定义的开源许可，全文见 [LICENSE](LICENSE)

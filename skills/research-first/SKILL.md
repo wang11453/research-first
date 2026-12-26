@@ -1,7 +1,7 @@
 ---
 name: research-first
 description: 做任何网页前端的活都先用这个 skill：先调研拿到实数再动手，绝不靠印象，顺手把 AI 味去干净（文案和设计两半）。只要任务碰到网页就加载，哪怕用户没提“调研”两个字：新建或改版页面，重做样式，写 HTML，CSS 或 JS，写页面文案，出设计方案，做调研，诊断一个页面的 AI 味，以及用户说“去调研”“不要凭印象”“先出方案”“去AI味”“要高级感”“给你结论”的时候。落地页，内容站，文档站，后台，电商，作品集，Web 应用，邮件都适用。自带一套只依赖 Python 标准库和 Node 的脚本，量页面的刻度和 AI 味指标（认得外链样式表和工具类页面），查标签闭合，样式表语法，未定义变量，重复定义，脚本语法和 JSON-LD，没有浏览器时把交互点一遍的 DOM 桩。Research first, never from memory. Use for any web front-end task (HTML, CSS, JS, page copy, design proposals, research) and whenever the user asks to remove the AI look or flavor from a page, even without saying “research”.
-license: MIT
+license: LicenseRef-MITNC-1.1
 compatibility: 脚本需要 Python 3.6 及以上（只用标准库）和 Node（查内联脚本语法，跑 DOM 桩）。没有 Node 时跳过脚本语法检查，其余照常。
 metadata:
   version: "1.1.0"
